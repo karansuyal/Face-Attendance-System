@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+  <div style="font-size:13px;color:var(--text2)">{{ students|length }} active students registered</div>
+  <a href="{{ url_for('register_student') }}" class="btn btn-primary">+ Register New Student</a>
+</div>
+
+<div class="card">
+  <div style="margin-bottom:16px">
+    <input type="text" id="searchInput" placeholder="Search by name or ID..."
+      onkeyup="filterTable()"
+      style="width:280px;background:var(--bg);border:1px solid var(--border);border-radius:8px;
+             padding:9px 14px;color:var(--text);font-size:13px;font-family:var(--sans);outline:none;">
+  </div>
+  <div class="table-wrap">
+    <table id="studentsTable">
+      <thead>
+        <tr>
+          <th>STUDENT ID</th><th>NAME</th><th>PARENT</th>
+          <th>PARENT PHONE</th><th>PHOTOS</th><th>REGISTERED</th><th>ACTION</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--accent)">{{ s.id }}</span></td>
+          <td style="font-weight:500">{{ s.name }}</td>
+          <td style="font-size:13px;color:var(--text2)">{{ s.parent_name or '—' }}</td>
+          <td style="font-family:var(--mono);font-size:12px">{{ s.parent_phone or '—' }}</td>
+          <td>
+            {% if s.photo_count >= 10 %}
+              <span class="badge badge-present">✅ {{ s.photo_count }} photos</span>
+            {% elif s.photo_count > 0 %}
+              <span class="badge badge-info">📷 {{ s.photo_count }} photos</span>
+            {% else %}
+              <span class="badge badge-absent">❌ No photos</span>
+            {% endif %}
+          </td>
+          <td style="font-size:12px;color:var(--text2);font-family:var(--mono)">
+            {{ s.registration_date.strftime('%Y-%m-%d') if s.registration_date else '—' }}
+          </td>
+          <td style="display:flex;gap:6px">
+            <a href="{{ url_for('register_student') }}?edit={{ s.id }}" class="btn btn-ghost btn-sm">📷 Photos</a>
+            <form method="POST" action="{{ url_for('delete_student', student_id=s.id) }}"
+              onsubmit="return confirm('Remove {{ s.name }}?')">
+              <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">
+          <div style="font-size:32px;margin-bottom:8px">👤</div>
+          No students yet. <a href="{{ url_for('register_student') }}" style="color:var(--accent)">Register first student →</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#studentsTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

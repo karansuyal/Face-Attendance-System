@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Attendance Reports{% endblock %}
+
+{% block content %}
+<div style="display:flex;gap:12px;align-items:center;margin-bottom:24px;flex-wrap:wrap">
+  <form method="GET" style="display:flex;gap:10px;align-items:center">
+    <div class="form-group" style="margin:0">
+      <input type="date" name="date" value="{{ date }}"
+        style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 14px;color:var(--text);font-size:14px;font-family:var(--sans);outline:none;">
+    </div>
+    <button type="submit" class="btn btn-primary">View Report</button>
+  </form>
+
+  {% if records %}
+  <form method="POST" action="{{ url_for('send_notifications') }}" style="margin-left:auto"
+    onsubmit="return confirm('Send absence notifications to all absent students for {{ date }}?')">
+    <input type="hidden" name="date" value="{{ date }}">
+    <button type="submit" class="btn btn-success">📧 Send Notifications ({{ records|selectattr('status','equalto','absent')|list|length }} absent)</button>
+  </form>
+  {% endif %}
+</div>
+
+<!-- Stats for date -->
+{% set present_list = records|selectattr('status','equalto','present')|list %}
+{% set absent_list = records|selectattr('status','equalto','absent')|list %}
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px">
+  <div class="stat-card green">
+    <div class="stat-label">PRESENT</div>
+    <div class="stat-value green">{{ present_list|length }}</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">ABSENT</div>
+    <div class="stat-value red">{{ absent_list|length }}</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-label">NOT MARKED</div>
+    <div class="stat-value yellow">{{ not_marked|length }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div style="font-size:13px;color:var(--text2);font-family:var(--mono);margin-bottom:16px">
+    ATTENDANCE — {{ date }}
+  </div>
+  {% if records %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>STUDENT ID</th><th>NAME</th><th>PARENT</th><th>PARENT PHONE</th><th>TIME</th><th>STATUS</th></tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--accent)">{{ r.id }}</span></td>
+          <td style="font-weight:500">{{ r.name }}</td>
+          <td style="font-size:12px;color:var(--text2)">{{ r.parent_name }}</td>
+          <td style="font-family:var(--mono);font-size:12px">{{ r.parent_phone }}</td>
+          <td style="font-family:var(--mono);font-size:12px">{{ r.time or '—' }}</td>
+          <td>
+            <span class="badge {% if r.status=='present' %}badge-present{% else %}badge-absent{% endif %}">
+              {% if r.status=='present' %}● PRESENT{% else %}● ABSENT{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+        {% for s in not_marked %}
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--text2)">{{ s.id }}</span></td>
+          <td style="font-weight:500;color:var(--text2)">{{ s.name }}</td>
+          <td colspan="3" style="color:var(--text2);font-size:12px">—</td>
+          <td><span class="badge" style="background:rgba(243,156,18,0.1);color:var(--yellow)">⏳ NOT MARKED</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:48px;color:var(--text2)">
+    <div style="font-size:36px;margin-bottom:12px">📅</div>
+    <div style="font-weight:500">No attendance data for {{ date }}</div>
+    <div style="font-size:12px;margin-top:6px">Run the face scanner on local PC and it will sync here automatically.</div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}API Keys{% endblock %}
+{% block page_title %}API Keys{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:24px">
+  <div class="card" style="border-color:rgba(124,106,247,0.3);background:rgba(124,106,247,0.05)">
+    <div style="display:flex;gap:16px;align-items:flex-start">
+      <div style="font-size:28px">🔑</div>
+      <div>
+        <div style="font-weight:600;margin-bottom:4px">How API Keys Work</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.7">
+          Generate an API key here and paste it in your <strong style="color:var(--accent)">local PC client</strong> config.
+          The local face scanner uses this key to send attendance data to Railway.
+          <strong style="color:var(--accent)">Copy the key when generated — it won't be shown again.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+  <button class="btn btn-primary" onclick="document.getElementById('genModal').classList.add('show')">
+    + Generate New Key
+  </button>
+</div>
+
+<div class="card">
+  <div style="font-size:13px;color:var(--text2);font-family:var(--mono);margin-bottom:16px">ACTIVE API KEYS</div>
+  {% if keys %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>LABEL</th><th>CREATED</th><th>STATUS</th><th>ACTION</th></tr></thead>
+      <tbody>
+        {% for k in keys %}
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--text2)">#{{ k.id }}</span></td>
+          <td style="font-weight:500">{{ k.label }}</td>
+          <td style="font-family:var(--mono);font-size:12px;color:var(--text2)">{{ k.created_at.strftime('%Y-%m-%d %H:%M') if k.created_at else '—' }}</td>
+          <td>
+            {% if k.is_active %}
+            <span class="badge badge-present">● ACTIVE</span>
+            {% else %}
+            <span class="badge badge-absent">● REVOKED</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if k.is_active %}
+            <form method="POST" action="{{ url_for('revoke_api_key', key_id=k.id) }}"
+              onsubmit="return confirm('Revoke this API key? Local PC will stop working until new key is added.')">
+              <button type="submit" class="btn btn-danger btn-sm">Revoke</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:40px;color:var(--text2)">
+    No API keys yet. Generate one to connect your local PC.
+  </div>
+  {% endif %}
+</div>
+
+<!-- API Endpoints Reference -->
+<div class="card" style="margin-top:24px">
+  <div style="font-size:13px;color:var(--text2);font-family:var(--mono);margin-bottom:16px">API REFERENCE (For Local PC Client)</div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    {% for ep in [
+      ('GET', '/api/students', 'Get all students list (for face recognition training)'),
+      ('POST', '/api/mark_attendance', 'Mark a student present (body: {"student_id": "..."}'),
+      ('POST', '/api/mark_absent_bulk', 'Mark all unmarked students absent at session end'),
+      ('GET', '/api/stats', 'Get today attendance stats'),
+      ('GET', '/api/health', 'Server health check (no auth needed)'),
+    ] %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg);border-radius:8px;border:1px solid var(--border)">
+      <span style="font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:4px;
+        background:{% if ep[0]=='GET' %}rgba(78,205,196,0.15){% else %}rgba(124,106,247,0.15){% endif %};
+        color:{% if ep[0]=='GET' %}var(--accent2){% else %}var(--accent){% endif %}">{{ ep[0] }}</span>
+      <code style="font-family:var(--mono);font-size:13px;color:var(--text)">{{ ep[1] }}</code>
+      <span style="font-size:12px;color:var(--text2);margin-left:auto">{{ ep[2] }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div style="margin-top:16px;padding:12px;background:var(--bg);border-radius:8px;border:1px solid var(--border)">
+    <div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-bottom:6px">AUTHENTICATION HEADER</div>
+    <code style="font-family:var(--mono);font-size:13px;color:var(--accent)">X-API-Key: your_key_here</code>
+  </div>
+</div>
+
+<!-- Generate Key Modal -->
+<div class="modal-overlay" id="genModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Generate API Key</h3>
+      <button class="modal-close" onclick="document.getElementById('genModal').classList.remove('show')">✕</button>
+    </div>
+    <form method="POST" action="{{ url_for('generate_api_key') }}">
+      <div class="form-group">
+        <label>LABEL (e.g. "Lab PC", "Classroom A")</label>
+        <input type="text" name="label" placeholder="Local PC label" value="Local PC" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('genModal').classList.remove('show')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Generate Key</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

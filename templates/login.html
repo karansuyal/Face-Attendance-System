@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — FaceAttend</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f;--surface:#12121a;--border:#2a2a3d;
+  --accent:#7c6af7;--text:#e8e8f0;--text2:#8888a8;
+  --mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+.bg-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(124,106,247,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,106,247,0.04) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;}
+.glow{position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(124,106,247,0.12) 0%,transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;}
+.box{position:relative;z-index:1;width:100%;max-width:400px;padding:20px;}
+.logo{text-align:center;margin-bottom:40px;}
+.logo-icon{width:56px;height:56px;background:linear-gradient(135deg,#7c6af7,#4ecdc4);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 16px;}
+.logo h1{font-family:var(--mono);font-size:22px;letter-spacing:3px;color:var(--text);}
+.logo p{font-size:13px;color:var(--text2);margin-top:4px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;}
+.card h2{font-size:18px;font-weight:600;margin-bottom:4px;}
+.card p{font-size:13px;color:var(--text2);margin-bottom:28px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:12px;color:var(--text2);font-family:var(--mono);margin-bottom:6px;}
+.form-group input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-size:14px;font-family:var(--sans);outline:none;transition:border-color .2s;}
+.form-group input:focus{border-color:var(--accent);}
+.btn{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:background .2s;letter-spacing:.5px;}
+.btn:hover{background:#6b59e8;}
+.alerts{margin-bottom:16px;}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.2);color:#e74c3c;}
+.hint{text-align:center;margin-top:20px;font-size:12px;color:var(--text2);font-family:var(--mono);}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="glow"></div>
+<div class="box">
+  <div class="logo">
+    <div class="logo-icon">👁</div>
+    <h1>FACE ATTEND</h1>
+    <p>AI Attendance Management System</p>
+  </div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="alerts">
+    {% for cat, msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  <div class="card">
+    <h2>Welcome back</h2>
+    <p>Sign in to your teacher account</p>
+    <form method="POST">
+      <div class="form-group">
+        <label>USERNAME</label>
+        <input type="text" name="username" placeholder="Enter username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>PASSWORD</label>
+        <input type="password" name="password" placeholder="Enter password" required>
+      </div>
+      <button type="submit" class="btn">Sign In →</button>
+    </form>
+  </div>
+  <div class="hint">Default: teacher / admin123</div>
+</div>
+</body>
+</html>

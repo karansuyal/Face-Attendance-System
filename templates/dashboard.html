@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card accent">
+    <div class="stat-label">TOTAL STUDENTS</div>
+    <div class="stat-value accent">{{ total_students }}</div>
+    <div class="stat-sub">Registered & active</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">PRESENT TODAY</div>
+    <div class="stat-value green">{{ present_today }}</div>
+    <div class="stat-sub">Marked by face scan</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">ABSENT TODAY</div>
+    <div class="stat-value red">{{ absent_today }}</div>
+    <div class="stat-sub">Auto-marked absent</div>
+  </div>
+  <div class="stat-card yellow">
+    <div class="stat-label">NOT MARKED</div>
+    <div class="stat-value yellow">{{ not_marked }}</div>
+    <div class="stat-sub">Session not ended yet</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div style="font-size:13px;color:var(--text2);font-family:var(--mono)">7-DAY TREND</div>
+        <div style="font-size:16px;font-weight:600;margin-top:2px">Attendance Overview</div>
+      </div>
+    </div>
+    <canvas id="trendChart" height="200"></canvas>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div style="font-size:13px;color:var(--text2);font-family:var(--mono)">TODAY</div>
+        <div style="font-size:16px;font-weight:600;margin-top:2px">Attendance Breakdown</div>
+      </div>
+    </div>
+    <canvas id="pieChart" height="200"></canvas>
+  </div>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+    <div>
+      <div style="font-size:13px;color:var(--text2);font-family:var(--mono)">LIVE FEED</div>
+      <div style="font-size:16px;font-weight:600;margin-top:2px">Recent Attendance</div>
+    </div>
+    <a href="{{ url_for('reports') }}" class="btn btn-ghost btn-sm">View All →</a>
+  </div>
+  {% if recent %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>STUDENT ID</th><th>NAME</th><th>TIME</th><th>STATUS</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in recent %}
+        <tr>
+          <td><span style="font-family:var(--mono);color:var(--text2)">{{ r.id }}</span></td>
+          <td style="font-weight:500">{{ r.name }}</td>
+          <td><span style="font-family:var(--mono);font-size:12px">{{ r.time }}</span></td>
+          <td>
+            <span class="badge {% if r.status=='present' %}badge-present{% else %}badge-absent{% endif %}">
+              {% if r.status=='present' %}● PRESENT{% else %}● ABSENT{% endif %}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:40px;color:var(--text2)">
+    <div style="font-size:32px;margin-bottom:12px">📭</div>
+    <div>No attendance marked today yet.</div>
+    <div style="font-size:12px;margin-top:4px">Start the face scanner on your local PC.</div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- System Status card -->
+<div class="card" style="margin-top:24px">
+  <div style="font-size:13px;color:var(--text2);font-family:var(--mono);margin-bottom:16px">SYSTEM STATUS</div>
+  <div style="display:flex;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <span style="font-size:13px">Cloud Server Online</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <span style="font-size:13px">PostgreSQL Connected</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--yellow);box-shadow:0 0 6px var(--yellow)"></div>
+      <span style="font-size:13px">Local PC: See API Keys</span>
+    </div>
+    <div style="margin-left:auto;font-size:12px;color:var(--text2);font-family:var(--mono)">{{ today }}</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const trend = {{ trend|safe }};
+const labels = trend.map(d => d.date);
+const presentData = trend.map(d => d.present_count);
+const absentData = trend.map(d => d.absent_count);
+
+const chartDefaults = {
+  color: '#8888a8',
+  plugins: { legend: { labels: { color: '#8888a8', font: { family: 'Space Mono', size: 11 } } } }
+};
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'bar',
+  data: {
+    labels: labels.length ? labels : ['No data'],
+    datasets: [
+      { label: 'Present', data: presentData, backgroundColor: 'rgba(46,204,113,0.7)', borderRadius: 4 },
+      { label: 'Absent', data: absentData, backgroundColor: 'rgba(231,76,60,0.7)', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { color: '#8888a8', font: { family: 'Space Mono', size: 11 } } } },
+    scales: {
+      x: { ticks: { color: '#8888a8', font: { family: 'Space Mono', size: 10 } }, grid: { color: 'rgba(42,42,61,0.5)' } },
+      y: { ticks: { color: '#8888a8', font: { family: 'Space Mono', size: 10 } }, grid: { color: 'rgba(42,42,61,0.5)' }, beginAtZero: true }
+    }
+  }
+});
+
+const present = {{ present_today }};
+const absent = {{ absent_today }};
+const notMarked = {{ not_marked }};
+
+new Chart(document.getElementById('pieChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Present', 'Absent', 'Not Marked'],
+    datasets: [{
+      data: [present, absent, notMarked],
+      backgroundColor: ['rgba(46,204,113,0.8)', 'rgba(231,76,60,0.8)', 'rgba(243,156,18,0.8)'],
+      borderWidth: 0,
+      hoverOffset: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    cutout: '65%',
+    plugins: { legend: { labels: { color: '#8888a8', font: { family: 'Space Mono', size: 11 } } } }
+  }
+});
+</script>
+{% endblock %}
